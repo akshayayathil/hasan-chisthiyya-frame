@@ -1,0 +1,10 @@
+{
+  "name": "hasan-chisthiyya-frame",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hasan Chisthiyya Academy — Sanad 2027 Photo Frame Generator (100% client-side static app)",
+  "scripts": {
+    "dev": "npx --yes serve . -l 3000",
+    "start": "npx --yes serve . -l 3000"
+  }
+}
