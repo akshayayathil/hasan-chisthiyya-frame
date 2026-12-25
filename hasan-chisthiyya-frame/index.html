@@ -11,11 +11,11 @@
   <meta property="og:title" content="Sanad 2027 Photo Frame • Hasan Chisthiyya Academy">
   <meta property="og:description" content="4-ാം വാർഷികവും സനദ് ദാന സമ്മേളനവും • Silver Jubilee Celebration. Generate your official graduation frame instantly & privately.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="./assets/frame.png">
+  <meta property="og:image" content="./assets/frame.png?v=2">
 
   <!-- Preload critical assets for instant paint -->
   <link rel="preload" href="./assets/logo.png" as="image">
-  <link rel="preload" href="./assets/frame.png" as="image">
+  <link rel="preload" href="./assets/frame.png?v=2" as="image">
 
   <!-- Lightweight Google Fonts with non-blocking swap & system fallbacks -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -85,7 +85,7 @@
                 </svg>
                 <span class="slot-hint">Your Photo Here</span>
               </div>
-              <img src="./assets/frame.png" alt="Sanad 2027 Official Photo Frame Preview" class="mockup-frame-img" width="1161" height="1425">
+              <img src="./assets/frame.png?v=2" alt="Sanad 2027 Official Photo Frame Preview" class="mockup-frame-img" width="3867" height="4898">
             </div>
           </div>
 
@@ -196,7 +196,7 @@
 
           <!-- Interactive Live Frame Canvas (matches frame.png exact portrait ratio) -->
           <div class="canvas-shell">
-            <canvas id="editorCanvas" width="1161" height="1425" aria-label="Interactive photo cropper preview"></canvas>
+            <canvas id="editorCanvas" width="1161" height="1470" aria-label="Interactive photo cropper preview"></canvas>
             <div class="touch-tip" id="touchTip">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l-3 3 3 3M19 9l3 3-3 3M2 12h20"/></svg>
               Drag / Pinch to adjust
@@ -255,12 +255,12 @@
               Ready to Share &bull; തയ്യാറായി
             </span>
             <h2 id="resultTitle">Your Sanad 2027 Frame</h2>
-            <p class="panel-subtitle">High-definition 1161&times;1425 PNG &bull; Created privately on your device</p>
+            <p class="panel-subtitle" id="resultMeta">Full-resolution 3867&times;4898 lossless PNG &bull; Created privately on your device</p>
           </div>
 
           <!-- Actual <img> so iOS Safari / WhatsApp / Instagram users can long-press to save -->
           <div class="result-image-wrap">
-            <img id="resultImg" alt="Your generated Sanad 2027 graduation photo frame" width="1161" height="1425">
+            <img id="resultImg" alt="Your generated Sanad 2027 graduation photo frame" width="3867" height="4898">
           </div>
 
           <!-- iOS / In-App Browser Save Fallback Banner -->
@@ -337,8 +337,8 @@
     </div>
   </div>
 
-  <!-- Offscreen export canvas (1161x1425 matching assets/frame.png) -->
-  <canvas id="exportCanvas" width="1161" height="1425" hidden></canvas>
+  <!-- Offscreen export canvas (3867x4898 matching native assets/frame.png) -->
+  <canvas id="exportCanvas" width="3867" height="4898" hidden></canvas>
 
   <script src="./app.js" defer></script>
 </body>

@@ -15,30 +15,38 @@
    * All values are in pixels relative to the native frame image dimensions.
    * ========================================================================== */
   const FRAME_CONFIG = {
-    canvasWidth: 1161,           // Native width of assets/frame.png
-    canvasHeight: 1425,          // Native height of assets/frame.png
-    frameSrc: './assets/frame.png',
+    canvasWidth: 3867,           // Native width of assets/frame.png
+    canvasHeight: 4898,          // Native height of assets/frame.png
+    // Lightweight live editor preview (exact 3867/4898 aspect ratio) for smooth touch/pinch
+    previewWidth: 1161,
+    previewHeight: 1470,
+    // iOS Safari hard-limits canvas area to 16,777,216 px (4096×4096).
+    // 3867×4898 = 18.94 MP, so iOS exports cap safely at 15.5 MP while desktop/Android get full native 3867×4898.
+    iosMaxExportPixels: 15500000,
+    frameSrc: './assets/frame.png?v=2',
     bgColor: '#1C2C5A',          // Royal Navy Blue backdrop matching frame.png
 
     // Photo cutout geometry:
     //   shape: 'roundedRect' | 'rect' | 'circle'
-    // Matched precisely to the transparent rounded-rectangle window in frame.png:
-    //   transparent area: x=322..837, y=295..893 (516 x 599), corner radius ~60
+    // Matched precisely to the transparent rounded-rectangle window in frame.png (3867×4898):
+    //   transparent area (alpha==0): x=1073..2793, y=1241..3238 (1721 x 1998), corner radius ~222
+    //   with 8px outward bleed tucked safely under the 30px opaque gold border
     cutout: {
       shape: 'roundedRect',
-      x: 320,
-      y: 293,
-      width: 520,
-      height: 603,
-      borderRadius: 62,
+      x: 1065,
+      y: 1233,
+      width: 1737,
+      height: 2014,
+      borderRadius: 222,
       // Used if you switch shape to 'circle':
-      cx: 580,
-      cy: 594,
-      radius: 260
+      cx: 1933,
+      cy: 2240,
+      radius: 860
     },
 
-    // Safety cap to prevent out-of-memory crashes on older mobile devices
-    maxSourceDim: 2200,
+    // Higher cap preserves sharpness for high-res portraits inside the 1721×1998 cutout (even when zoomed)
+    maxSourceDim: 4096,
+    iosMaxSourceDim: 3200,
 
     // Zoom slider range (relative to cover-fit scale = 1.0)
     minZoom: 1,
@@ -72,6 +80,7 @@
   const backToHomeBtn = document.getElementById('backToHomeBtn');
 
   const resultImg = document.getElementById('resultImg');
+  const resultMeta = document.getElementById('resultMeta');
   const iosFallbackBox = document.getElementById('iosFallbackBox');
   const downloadBtn = document.getElementById('downloadBtn');
   const shareBtn = document.getElementById('shareBtn');
@@ -84,8 +93,8 @@
   const closeModalBtn = document.getElementById('closeModalBtn');
 
   /* ---------- Ensure canvases match FRAME_CONFIG ---------- */
-  editorCanvas.width = FRAME_CONFIG.canvasWidth;
-  editorCanvas.height = FRAME_CONFIG.canvasHeight;
+  editorCanvas.width = FRAME_CONFIG.previewWidth;
+  editorCanvas.height = FRAME_CONFIG.previewHeight;
   exportCanvas.width = FRAME_CONFIG.canvasWidth;
   exportCanvas.height = FRAME_CONFIG.canvasHeight;
 
@@ -172,7 +181,7 @@
     const { w, h } = getRotatedDimensions();
     if (!w || !h) return 1;
     // Slight bleed avoids hairline gaps around rounded cutout corners
-    return Math.max((b.width + 4) / w, (b.height + 4) / h);
+    return Math.max((b.width + 12) / w, (b.height + 12) / h);
   }
 
   function clampPan() {
@@ -229,7 +238,7 @@
 
   /* ---------- Safe Client-Side Photo Loader ---------- */
   function downscaleToCanvas(source, w, h) {
-    const maxDim = FRAME_CONFIG.maxSourceDim;
+    const maxDim = isIOS ? FRAME_CONFIG.iosMaxSourceDim : FRAME_CONFIG.maxSourceDim;
     let tw = w;
     let th = h;
     if (tw > maxDim || th > maxDim) {
@@ -305,13 +314,20 @@
     }
   }
 
-  /* ---------- Core 1161×1425 Canvas Renderer ---------- */
+  /* ---------- Core Composition Renderer (scales native 3867×4898 to target ctx) ---------- */
   function renderComposition(ctx, { isExport = false } = {}) {
     const cw = FRAME_CONFIG.canvasWidth;
     const ch = FRAME_CONFIG.canvasHeight;
+    const targetW = ctx.canvas.width;
+    const targetH = ctx.canvas.height;
     const b = getCutoutBounds();
 
-    ctx.clearRect(0, 0, cw, ch);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, targetW, targetH);
+
+    // Map native 3867×4898 coordinates onto preview or export canvas seamlessly
+    ctx.scale(targetW / cw, targetH / ch);
 
     // 1. Solid Royal Navy backdrop matching frame.png
     ctx.fillStyle = FRAME_CONFIG.bgColor;
@@ -324,7 +340,7 @@
       ctx.clip();
 
       ctx.fillStyle = '#16244b';
-      ctx.fillRect(b.x - 4, b.y - 4, b.width + 8, b.height + 8);
+      ctx.fillRect(b.x - 12, b.y - 12, b.width + 24, b.height + 24);
 
       const scale = getCoverScale() * state.zoom;
       ctx.translate(b.cx + state.offsetX, b.cy + state.offsetY);
@@ -340,8 +356,12 @@
 
     // 3. Official frame overlay on top of the cropped photo
     if (state.frameReady && state.frameImg) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(state.frameImg, 0, 0, cw, ch);
     }
+
+    ctx.restore();
   }
 
   /* ---------- Handle File Selection ---------- */
@@ -519,35 +539,73 @@
 
   const OUTPUT_FILENAME = 'sanad-2027-hasan-chisthiyya-frame.png';
 
+  function getSafeExportSize() {
+    const cw = FRAME_CONFIG.canvasWidth;
+    const ch = FRAME_CONFIG.canvasHeight;
+    const totalPixels = cw * ch;
+    if (isIOS && totalPixels > FRAME_CONFIG.iosMaxExportPixels) {
+      const s = Math.sqrt(FRAME_CONFIG.iosMaxExportPixels / totalPixels);
+      return { w: Math.floor(cw * s), h: Math.floor(ch * s) };
+    }
+    return { w: cw, h: ch };
+  }
+
+  function exportCanvasToPngBlob(w, h) {
+    exportCanvas.width = w;
+    exportCanvas.height = h;
+    renderComposition(exportCtx, { isExport: true });
+
+    return new Promise((resolve) => {
+      if (exportCanvas.toBlob) {
+        try {
+          exportCanvas.toBlob((b) => resolve(b), 'image/png');
+        } catch (_) {
+          resolve(null);
+        }
+      } else {
+        resolve(null);
+      }
+    });
+  }
+
   async function generateFinalImage() {
     if (!state.userImg) return;
     generateBtn.disabled = true;
     const origHTML = generateBtn.innerHTML;
-    generateBtn.textContent = 'Generating HD Frame...';
+    generateBtn.textContent = 'Generating Full-HD Frame...';
 
     try {
       await loadFrameImage();
-      renderComposition(exportCtx, { isExport: true });
 
-      const dataUrl = exportCanvas.toDataURL('image/png');
-      state.resultDataUrl = dataUrl;
+      // Primary export: full native 3867×4898 on desktop/Android, or 15.5 MP safe cap on iOS Safari
+      let { w, h } = getSafeExportSize();
+      let blob = await exportCanvasToPngBlob(w, h);
 
-      const blob = await new Promise((resolve) => {
-        if (exportCanvas.toBlob) {
-          exportCanvas.toBlob((b) => resolve(b), 'image/png');
-        } else {
-          resolve(null);
-        }
-      });
+      // Automatic fallback if a low-memory device rejects full 18.9 MP canvas encoding
+      if (!blob && w * h > FRAME_CONFIG.iosMaxExportPixels) {
+        const s = Math.sqrt(FRAME_CONFIG.iosMaxExportPixels / (FRAME_CONFIG.canvasWidth * FRAME_CONFIG.canvasHeight));
+        w = Math.floor(FRAME_CONFIG.canvasWidth * s);
+        h = Math.floor(FRAME_CONFIG.canvasHeight * s);
+        blob = await exportCanvasToPngBlob(w, h);
+      }
 
       revokeResultUrl();
       state.resultBlob = blob;
+      state.resultDataUrl = '';
 
       if (blob) {
         state.resultUrl = URL.createObjectURL(blob);
         resultImg.src = state.resultUrl;
       } else {
+        // Last-resort data URL fallback only when toBlob is unavailable/fails
+        const dataUrl = exportCanvas.toDataURL('image/png');
+        state.resultDataUrl = dataUrl;
         resultImg.src = dataUrl;
+      }
+
+      if (resultMeta) {
+        const sizeMb = blob ? ` (${(blob.size / (1024 * 1024)).toFixed(1)} MB)` : '';
+        resultMeta.textContent = `Full-resolution ${w}\u00d7${h} lossless PNG${sizeMb} \u2022 Created privately on your device`;
       }
 
       iosFallbackBox.hidden = !(isIOS || isInAppBrowser);
@@ -578,7 +636,7 @@
   }
 
   function openSaveModal() {
-    modalImg.src = state.resultDataUrl || resultImg.src;
+    modalImg.src = state.resultUrl || state.resultDataUrl || resultImg.src;
     saveModal.hidden = false;
   }
 

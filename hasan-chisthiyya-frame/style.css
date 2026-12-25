@@ -276,7 +276,7 @@ body {
   margin-right: 4px;
 }
 
-/* ---------- Static Frame Preview (matches 1161x1425 ratio) ---------- */
+/* ---------- Static Frame Preview (matches 3867x4898 ratio) ---------- */
 .preview-stage {
   max-width: 310px;
   margin: 0 auto 18px;
@@ -299,21 +299,21 @@ body {
 .frame-mockup {
   position: relative;
   width: 100%;
-  aspect-ratio: 1161 / 1425;
+  aspect-ratio: 3867 / 4898;
   border-radius: 14px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 42%, #eef2fa 0%, #d8e0f0 100%);
   box-shadow: 0 14px 30px rgba(14, 23, 51, 0.24);
 }
 
-/* Aligned with assets/frame.png cutout: x=322, y=295, w=516, h=599 of 1161x1425 */
+/* Aligned with assets/frame.png cutout: x=1073, y=1241, w=1721, h=1998 of 3867x4898 */
 .mockup-photo-slot {
   position: absolute;
-  left: 27.6%;
-  top: 20.6%;
-  width: 44.7%;
-  height: 42.2%;
-  border-radius: 10%;
+  left: 27.75%;
+  top: 25.34%;
+  width: 44.5%;
+  height: 40.79%;
+  border-radius: 12%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -627,7 +627,7 @@ body {
   color: var(--ink-muted);
 }
 
-/* ---------- Editor Canvas (exact 1161x1425 ratio) ---------- */
+/* ---------- Editor Canvas (exact 3867x4898 ratio) ---------- */
 .canvas-shell {
   position: relative;
   width: 100%;
@@ -646,7 +646,7 @@ body {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1161 / 1425;
+  aspect-ratio: 3867 / 4898;
   cursor: grab;
   touch-action: none;
 }
